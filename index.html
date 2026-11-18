@@ -3636,9 +3636,7 @@ function updateWaves(dt) {
     const spawnInterval = 10 / (effRate * diff().rateMult * rushBoost);
     while (game.shadowSpawnAccum >= spawnInterval) {
         game.shadowSpawnAccum -= spawnInterval;
-        if (enemies.filter(e => !e.isBoss).length < 20) {
-            spawnEnemy(false);
-        }
+        spawnEnemy(false);
     }
 
     // Boss in EVERY wave
