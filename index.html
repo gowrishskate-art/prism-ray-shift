@@ -966,7 +966,7 @@ button {
             <ul>
                 <li>A blue freeze bottle can appear. If the crystal touches it, the crystal cannot move for 5 seconds. Avoid it.</li>
                 <li>A golden gem can appear. Touch it and you get a short rainbow mega-beam that hits any color.</li>
-                <li>A coin can drop. Touch it, or let a pet pick it up, and it goes into your coin count.</li>
+                <li>A coin can drop. When the crystal touches it, it is collected right away.</li>
                 <li>About every 30 kills, a coin can appear on the field.</li>
                 <li>Points and coins are different. Points are your score total. Coins are the shop money for looks and shadow speed.</li>
             </ul>
@@ -1012,7 +1012,7 @@ button {
                 <li>Quadruple Beams adds a fourth beam. That beam can hit a fourth shadow color. The button only says Select or Selected. Turn it off and you go back to three beams.</li>
                 <li>Double Points costs points and raises kill points, as listed above.</li>
                 <li>You can also buy a faster shadow rate: 10 shadows every 10 seconds, or 15. After you buy one, it stays Selected. Buying the other one does not put the first one back on sale.</li>
-                <li>Crystal shapes, trails, pets, and themes are looks. They do not make the beams stronger. Pets fly out and collect coins for you.</li>
+                <li>Crystal shapes, trails, pets, and themes are looks. They do not make the beams stronger.</li>
             </ul>
         </div>
 
@@ -1228,19 +1228,19 @@ button {
         <div class="shop-card" id="card-pet-firefly">
             <div class="shop-icon" style="background:rgba(255,230,109,0.2);color:#ffe66d">✨</div>
             <div class="shop-info"><div class="shop-name">Firefly Pet</div>
-            <div class="shop-desc">Tiny glowing buddy. Collects coins!</div></div>
+            <div class="shop-desc">Tiny glowing buddy.</div></div>
             <button class="shop-buy" id="buy-pet-firefly">135 coins</button>
         </div>
         <div class="shop-card" id="card-pet-sprite">
             <div class="shop-icon" style="background:rgba(125,255,200,0.2);color:#7dffc8">⭐</div>
             <div class="shop-info"><div class="shop-name">Star Sprite Pet</div>
-            <div class="shop-desc">Lucky star companion. Collects coins!</div></div>
+            <div class="shop-desc">Lucky star companion.</div></div>
             <button class="shop-buy" id="buy-pet-sprite">165 coins</button>
         </div>
         <div class="shop-card" id="card-pet-comet">
             <div class="shop-icon" style="background:rgba(154,216,255,0.2);color:#9ad8ff">☄</div>
             <div class="shop-info"><div class="shop-name">Comet Pet</div>
-            <div class="shop-desc">Speedy ice comet. Collects coins!</div></div>
+            <div class="shop-desc">Speedy ice comet.</div></div>
             <button class="shop-buy" id="buy-pet-comet">195 coins</button>
         </div>
         <div class="shop-card" id="card-theme-aurora">
@@ -3688,7 +3688,9 @@ function updateCoins(dt) {
 
         // Collect
         const d = Math.hypot(crystal.x - c.x, crystal.y - c.y);
-        if (!c.taken && d < c.size + crystal.size * 0.6) {
+        const d2 = Math.hypot(crystal2.x - c.x, crystal2.y - c.y);
+        const touch = d < c.size + crystal.size || (gameMode === 'duo' && d2 < c.size + crystal2.size);
+        if (!c.taken && touch) {
             c.taken = true;
             game.coins = (parseInt(game.coins, 10) || 0) + 1;
             trackStat('coinsCollected', 1);
@@ -4997,6 +4999,7 @@ const PET_STYLES = {
     comet:   { color: '#9ad8ff', size: 7, glow: 34 },
 };
 function drawPet() {
+    return; // noOrbitPet
     if (COSMETICS.pet === 'nopet') return;
     const st = PET_STYLES[COSMETICS.pet];
     if (!st) return;
@@ -5015,6 +5018,7 @@ function drawPet() {
     ctx.fill();
 }
 function petCoinMagnet(dt) {
+    return;
     if (COSMETICS.pet === 'nopet') return;
     if (!game.coinEntities || game.coinEntities.length === 0) return;
     const ang = game.time * 2.2;
