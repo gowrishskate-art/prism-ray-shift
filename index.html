@@ -1025,7 +1025,7 @@ button {
                 <li>Beam 4: only shows after Quadruple Beams is on. You can paint that fourth beam. If you turn Quadruple Beams off, Beam 4 disappears from Settings. The color you picked is kept for next time.</li>
                 <li>Save: writes the name and colors.</li>
                 <li>Music: how loud the music is. Slide it left to make the music quiet.</li>
-                <li>Achievements: goals you have finished, and the coins they paid.</li>
+                <li>Achievements: goals you have finished.</li>
             </ul>
         </div>
 
@@ -3109,8 +3109,7 @@ function killEnemy(idx, color, isBossKill) {
     // ─── Golden: bonus coins ───
     if (e.golden) {
         const bonus = 5 + Math.floor(Math.random() * 6); // 5-10 coins
-        game.coins += bonus;
-        localStorage.setItem('ss_coins', game.coins.toString());
+        addCoins(bonus);
         addFloatingText(e.x, e.y - 24, '+' + bonus + ' COINS!', '#ffd700');
     }
 
@@ -3135,8 +3134,7 @@ function killEnemy(idx, color, isBossKill) {
     if (e.parade && game.paradeAlive > 0) {
         game.paradeAlive--;
         if (game.paradeAlive === 0) {
-            game.coins += 5;
-            localStorage.setItem('ss_coins', game.coins.toString());
+            addCoins(5);
             addFloatingText(W / 2, H * 0.4, '🎉 PARADE BONUS +5 COINS!', '#ffd700');
             createConfetti(W / 2, H * 0.4, 40);
         }
@@ -3218,6 +3216,7 @@ function damagePlayer(hx, hy) {
     createExplosion(hx != null ? hx : crystal.x, hy != null ? hy : crystal.y, '#ff2b5e', 25);
     updateHUD();
     if (game.lives <= 0) {
+        game.coinsAtDeath = parseInt(game.coins, 10) || 0;
         setTimeout(endGame, 500);
     }
 }
@@ -3580,8 +3579,7 @@ function updateWaves(dt) {
                     game.shadowKing = false;
                     endGame();
                 } else {
-                    game.coins += 50;
-                    localStorage.setItem('ss_coins', game.coins.toString());
+                    addCoins(50);
                     game.victory = true;
                     game.shadowKing = false;
                     endGame();
@@ -3692,9 +3690,8 @@ function updateCoins(dt) {
         const touch = d < c.size + crystal.size || (gameMode === 'duo' && d2 < c.size + crystal2.size);
         if (!c.taken && touch) {
             c.taken = true;
-            game.coins = (parseInt(game.coins, 10) || 0) + 1;
+            if (!addCoins(1)) { game.coinEntities.splice(i, 1); continue; }
             trackStat('coinsCollected', 1);
-            localStorage.setItem('ss_coins', String(game.coins));
             var coinHud = document.querySelector('#hud-coins .hud-val');
             if (coinHud) coinHud.textContent = String(game.coins);
             sfxGem();
@@ -4369,6 +4366,8 @@ function restoreScreen() {
 }
 
 function startGame() {
+    game.coins = parseInt(localStorage.getItem('ss_coins') || '0', 10);
+    game.coinsAtDeath = null;
     initAudio();
     game.state = 'playing';
     rememberScreen('playing');
@@ -4455,7 +4454,8 @@ function startGame() {
 
 function endGame() {
     if (game.state === 'gameover') return;
-    var coinsAtEnd = parseInt(game.coins, 10) || 0;
+    var coinsAtEnd = (game.coinsAtDeath != null) ? game.coinsAtDeath : (parseInt(game.coins, 10) || 0);
+    game.coinsAtDeath = null;
     consumeCheckpointOnEnd();
     hideNegotiatorUI();
     if (game.wagerActive && !game.victory) wagerLost();
@@ -4479,7 +4479,7 @@ function endGame() {
     if (newAchievements.length > 0) {
         setTimeout(function() {
             for (const a of newAchievements) {
-                addFloatingText(W/2, H/2 - 60, '🏆 ' + a.name + ' +' + a.reward + ' coins!', '#ffd700');
+                addFloatingText(W/2, H/2 - 60, '🏆 ' + a.name, '#ffd700');
             }
             createConfetti(W/2, H/2, 40);
         }, 800);
@@ -4538,6 +4538,10 @@ function endGame() {
 
     // Victory at wave 100: offer Endless Mode + Double-or-Nothing
     if (won) { offerEndlessMode(); showDoubleOrNothing(); }
+    game.coins = coinsAtEnd;
+    localStorage.setItem('ss_coins', String(game.coins));
+    var coinHudEnd = document.querySelector('#hud-coins .hud-val');
+    if (coinHudEnd) coinHudEnd.textContent = String(game.coins);
 }
 
 
@@ -5112,12 +5116,12 @@ function missionStat(name, current, isMax) {
         if (newProg > um.progress) { um.progress = newProg; changed = true; }
         if (um.progress >= def.target) {
             um.claimed = true;
-            game.coins += def.reward;
-            localStorage.setItem('ss_coins', game.coins.toString());
+            if (addCoins(def.reward)) {
             setTimeout(function() {
                 showWaveBanner('🎯 MISSION DONE!', def.desc + ' — +' + def.reward + ' coins');
                 createConfetti(W/2, H*0.35, 30);
             }, 900);
+            }
         }
     }
     if (changed) localStorage.setItem('ss_missions', JSON.stringify(data));
@@ -5330,8 +5334,7 @@ function hideWagerBtn() {
 }
 function wagerWon() {
     const pot = wagerPot();
-    game.coins += pot;
-    localStorage.setItem('ss_coins', game.coins.toString());
+    addCoins(pot);
     addFloatingText(W / 2, H / 3, '🎲 WAGER WON! +' + pot, '#ffd700');
     createConfetti(W / 2, H / 3, 70);
     game.wagerActive = false;
@@ -5345,9 +5348,21 @@ function wagerLost() {
 }
 
 // ─── Coin payout helper (bank removed — pays directly) ───
+function canGainCoins() {
+    if (!game || game.state === 'gameover') return false;
+    if (game.state === 'playing' && game.lives <= 0 && gameMode !== 'zen') return false;
+    return true;
+}
+function addCoins(n) {
+    if (!canGainCoins()) return false;
+    game.coins = (parseInt(game.coins, 10) || 0) + n;
+    localStorage.setItem('ss_coins', String(game.coins));
+    var el = document.querySelector('#hud-coins .hud-val');
+    if (el) el.textContent = String(game.coins);
+    return true;
+}
 function pouchAdd(n) {
-    game.coins += n;
-    localStorage.setItem('ss_coins', game.coins.toString());
+    addCoins(n);
     updateHUD();
 }
 
@@ -5714,8 +5729,6 @@ function checkAchievements() {
         if (unlocked.indexOf(a.id) >= 0) continue;
         if ((s[a.stat] || 0) >= a.goal) {
             unlockAchievement(a.id);
-            game.coins += a.reward;
-            localStorage.setItem('ss_coins', game.coins.toString());
             newly.push(a);
         }
     }
@@ -5775,7 +5788,7 @@ function renderAchievements() {
             '<div class="ach-icon">🏆</div>' +
             '<div class="ach-info"><div class="ach-name">' + a.name + '</div>' +
             '<div class="ach-desc">' + a.desc + ' (' + prog + '/' + a.goal + ')</div></div>' +
-            '<div class="ach-reward">' + (done ? '✓ Done' : '+' + a.reward + ' 🪙') + '</div></div>';
+            '<div class="ach-reward">' + (done ? '✓ Done' : '') + '</div></div>';
     }
     list.innerHTML = htmlStr;
 }
