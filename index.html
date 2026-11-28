@@ -2619,10 +2619,6 @@ function updateEnemies(dt) {
         }
         e.x += e.vx * dt;
         e.y += e.vy * dt;
-        if (!e.parade) {
-            var eout = pushOutOfAimPad(e.x, e.y, e.size || 16);
-            e.x = eout.x; e.y = eout.y;
-        }
         e.rotation += dt * 1.5;
 
         // Boss hit flags decay
@@ -2647,8 +2643,9 @@ function updateEnemies(dt) {
         // Check collision with crystal (damage player)
         const cd = Math.hypot(crystal.x - e.x, crystal.y - e.y);
         const cd2 = (gameMode === 'duo') ? Math.hypot(crystal2.x - e.x, crystal2.y - e.y) : 99999;
-        const hit1 = cd < e.size * 0.7 + crystal.size * 0.5;
-        const hit2 = cd2 < e.size * 0.7 + crystal2.size * 0.5;
+        const hitReach = SHADOW_SCALE < 1 ? (e.size + crystal.size * 0.55) : (e.size * 0.7 + crystal.size * 0.5);
+        const hit1 = cd < hitReach;
+        const hit2 = cd2 < (SHADOW_SCALE < 1 ? (e.size + crystal2.size * 0.55) : (e.size * 0.7 + crystal2.size * 0.5));
         if (hit1 || hit2) {
             if (!e.isBoss && !e.parade) {
                 damagePlayer(hit2 && !hit1 ? crystal2.x : crystal.x, hit2 && !hit1 ? crystal2.y : crystal.y);
@@ -3634,7 +3631,8 @@ function updateWaves(dt) {
     const spawnInterval = 10 / (effRate * diff().rateMult * rushBoost);
     while (game.shadowSpawnAccum >= spawnInterval) {
         game.shadowSpawnAccum -= spawnInterval;
-        spawnEnemy(false);
+        var phoneCap = SHADOW_SCALE < 1 && enemies.filter(function(en) { return !en.isBoss; }).length >= 14;
+        if (!phoneCap) spawnEnemy(false);
     }
 
     // Boss in EVERY wave
