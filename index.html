@@ -100,6 +100,29 @@ canvas { display: block; cursor: crosshair; touch-action: none; }
     box-shadow: 0 0 25px rgba(90,60,200,0.5);
 }
 .btn.primary:hover { box-shadow: 0 0 40px rgba(120,80,255,0.8); }
+.logo-gift-pop {
+    display: none;
+    position: fixed;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    z-index: 90;
+    padding: 16px 48px;
+    font-size: 22px;
+    font-weight: 700;
+    border: 2px solid rgba(150,120,255,0.7);
+    border-radius: 40px;
+    background: linear-gradient(135deg, #5b2bbf, #2b7eff);
+    color: #fff;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    text-align: center;
+    max-width: 90vw;
+    line-height: 1.35;
+    box-shadow: 0 0 30px rgba(120,80,255,0.55);
+    pointer-events: none;
+}
+.logo-gift-pop.show { display: block; }
 .instructions { display: none !important; }
 #how-screen {
     background: radial-gradient(ellipse at 50% 30%, #0a0828 0%, #050018 50%, #030010 100%);
@@ -843,6 +866,7 @@ button {
 </div>
 
 <!-- TITLE SCREEN -->
+<div id="logo-gift-pop" class="logo-gift-pop"></div>
 <div id="title-screen" class="screen active">
     <div class="title-logo" id="title-logo" style="cursor:pointer">Spectrum Slice</div>
     <div class="title-sub">Split Light ✦ Destroy Shadow</div>
@@ -6592,23 +6616,28 @@ function init() {
 
             if (logoTaps >= 20) {
                 logoTaps = 0;
-                // Once-per-day check
-                const last = parseInt(localStorage.getItem('ss_logoGiftDay') || '0', 10);
-                const today = Math.floor(now / 86400000); // day number
-                if (today === last) {
-                    // already claimed today — show remaining time
-                    const msLeft = (last + 1) * 86400000 - now;
-                    const hrs = Math.floor(msLeft / 3600000);
-                    const mins = Math.floor((msLeft % 3600000) / 60000);
-                    alert('You already claimed today\u{2757} Come back in ' + hrs + 'h ' + mins + 'm for 50 more coins!');
+                var giftWait = 24 * 60 * 60 * 1000;
+                var lastGift = parseInt(localStorage.getItem('ss_logoGiftAt') || '0', 10);
+                var pop = document.getElementById('logo-gift-pop');
+                var showGiftPop = function(text) {
+                    if (!pop) return;
+                    pop.textContent = text;
+                    pop.classList.add('show');
+                    clearTimeout(showGiftPop._t);
+                    showGiftPop._t = setTimeout(function() { pop.classList.remove('show'); }, 5000);
+                };
+                if (lastGift && now - lastGift < giftWait) {
+                    var msLeft = giftWait - (now - lastGift);
+                    var hrs = Math.floor(msLeft / 3600000);
+                    var mins = Math.floor((msLeft % 3600000) / 60000);
+                    showGiftPop('Come back in ' + hrs + 'h ' + mins + 'm');
                     return;
                 }
-                // Grant
                 game.coins += 50;
                 localStorage.setItem('ss_coins', game.coins.toString());
-                localStorage.setItem('ss_logoGiftDay', today.toString());
+                localStorage.setItem('ss_logoGiftAt', String(now));
                 createConfetti(W / 2, H * 0.3, 30);
-                alert('+50 coins! \u{1F381} (Logo bonus — come back tomorrow for more)');
+                showGiftPop('You have got the secret way of getting coins');
             }
         };
         logoEl.addEventListener('click', logoTap);
