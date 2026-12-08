@@ -907,7 +907,7 @@ button {
             <p>Move the crystal. Hold it on the white line so beams shoot out. Match each beam to a shadow of the same color.</p>
             <ul>
                 <li>There are 100 waves. A boss comes in every wave.</li>
-                <li>Wave 100 is the Shadow King. Beat it and you win, plus 50 coins. Nightmare mode unlocks.</li>
+                <li>Wave 100 is the Shadow King. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
                 <li>The score stops at 300,000.</li>
                 <li>Each wave asks you to clear a set number of shadows. That number grows as the waves get higher.</li>
             </ul>
@@ -3600,7 +3600,7 @@ function updateWaves(dt) {
                     game.shadowKing = false;
                     endGame();
                 } else {
-                    addCoins(50);
+                    addCoins(500);
                     game.victory = true;
                     game.shadowKing = false;
                     endGame();
@@ -4487,7 +4487,7 @@ function endGame() {
     // Victory celebration at wave 100
     if (won) {
         createConfetti(W / 2, H * 0.3, 80);
-        showWaveBanner('🏆 VICTORY! 🏆', 'Conquered 100 waves! +50 coins!');
+        showWaveBanner('🏆 VICTORY! 🏆', 'Conquered 100 waves! +500 coins!');
         game.victory = false;
     }
     // Track stats + XP + achievements
