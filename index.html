@@ -3576,6 +3576,12 @@ function recordSplit(wave) {
 
 function updateWaves(dt) {
     if (game.tutorialActive) return;
+    if (!game.endless && game.wave > 100 && !game.victory) {
+        game.wave = 100;
+        if (!enemies.some(function(en) { return en.isShadowKing; })) spawnShadowKing();
+        showWaveBanner('WAVE 100', 'Shadow King', 3.6);
+        updateHUD();
+    }
     game.bossTimer -= dt;
     game.bottleTimer -= dt;
 
@@ -3611,8 +3617,16 @@ function updateWaves(dt) {
         } else {
         // Next wave — advances as soon as the kill quota is met
         // (leftover shadows stay on screen and keep counting toward the NEXT wave)
+        var finishedWave = game.wave;
         game.wave++;
         game.enemiesKilledThisWave = 0;
+        if (!game.endless && game.wave >= 100) {
+            game.wave = 100;
+            game.waveEnemyCount = 1;
+            if (!enemies.some(function(en) { return en.isShadowKing; })) spawnShadowKing();
+            showWaveBanner('WAVE ' + finishedWave + ' COMPLETE', 'Shadow King', 3.6);
+            updateHUD();
+        } else {
         game.waveEnemyCount = 5 + Math.floor(game.wave * 1.5);
         if (location.search.indexOf('kingtest=1') >= 0 && game.wave < 100) game.waveEnemyCount = 3;
         // ─── SHADOW PARADE: every 10 waves, a marching line of one color ───
@@ -3634,14 +3648,13 @@ function updateWaves(dt) {
         }
         recordSplit(game.wave);          // speedrun split (10/25/50)
         if (game.wave === CP_WAVE) saveCheckpoint();   // 🚩 checkpoint at wave 50
-        const waveText = game.wave % 5 === 0 ? '\u{1F525} WAVE ' + game.wave : 'WAVE ' + game.wave;
-        let waveSub = '';
+        let waveSub = 'Wave ' + game.wave;
         if (game.wave % 10 === 0) {
             waveSub = 'Milestone wave!';
             if (gameMode === 'heartquest' && game.heartsClaimed < 5) askHeartQuestion();
         }
-        if (game.wave === 99) waveSub = 'Final wave! Face the SHADOW KING!';
-        showWaveBanner(waveText, waveSub);
+        showWaveBanner('WAVE ' + finishedWave + ' COMPLETE', waveSub, 3.2);
+        }
         game.flashAlpha = 0.15;
         game.shake = Math.max(game.shake, 5);
         missionStat('wave', game.wave, true);
@@ -3661,7 +3674,7 @@ function updateWaves(dt) {
     }
 
     // Boss in EVERY wave
-    if (game.bossTimer <= 0 && enemies.filter(e => e.isBoss).length === 0) {
+    if (game.bossTimer <= 0 && enemies.filter(e => e.isBoss).length === 0 && !(game.wave >= 100 && !game.endless)) {
         if (game.wave >= 6 && game.wave % 4 === 2) {
             spawnNegotiator();          // the deal-maker every 4th wave
         } else if (game.wave >= 9 && game.wave % 6 === 3) {
@@ -3904,8 +3917,8 @@ function drawBottles() {
 // ═══════════════════════════════════════════════════════════════
 let waveBanner = null; // {text, sub, t, dur}
 
-function showWaveBanner(text, sub) {
-    waveBanner = { text: text, sub: sub || '', t: 0, dur: 2.2 };
+function showWaveBanner(text, sub, dur) {
+    waveBanner = { text: text, sub: sub || '', t: 0, dur: dur || 3.2 };
     sfxWave();
 }
 
