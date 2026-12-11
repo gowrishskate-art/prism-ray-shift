@@ -3614,6 +3614,7 @@ function updateWaves(dt) {
         game.wave++;
         game.enemiesKilledThisWave = 0;
         game.waveEnemyCount = 5 + Math.floor(game.wave * 1.5);
+        if (location.search.indexOf('kingtest=1') >= 0 && game.wave < 100) game.waveEnemyCount = 3;
         // ─── SHADOW PARADE: every 10 waves, a marching line of one color ───
         if (game.wave % 10 === 0 && game.wave < 100) {
             const pc = Math.floor(Math.random() * 3);
@@ -4399,9 +4400,11 @@ function startGame() {
     game.resumedFromCp = false;
     if (heartQuestionActive) { heartQuestionActive = false; document.getElementById('heart-question').classList.remove('active'); }
     game.score = 0; game.wave = 1; game.kills = 0; game.lives = diff().lives;
+    if (location.search.indexOf('kingtest=1') >= 0) game.wave = 98;
     game.heartsShown = game.lives;
     game.combo = 0; game.maxCombo = 0; game.comboTimer = 0;
     game.waveEnemyCount = 6; game.enemiesKilledThisWave = 0;
+    if (location.search.indexOf('kingtest=1') >= 0) game.waveEnemyCount = 3;
     game.spawnTimer = 1; game.bossTimer = 20;
     game.coinKillCount = 0;
     game.coinEntities = [];
