@@ -1,4 +1,4 @@
-const CACHE_NAME = 'spectrum-slice-v97';
+const CACHE_NAME = 'spectrum-slice-v98';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 // Install — cache all assets

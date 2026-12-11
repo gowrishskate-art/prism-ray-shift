@@ -907,7 +907,7 @@ button {
             <p>Move the crystal. Hold it on the white line so beams shoot out. Match each beam to a shadow of the same color.</p>
             <ul>
                 <li>There are 100 waves. A boss comes in every wave.</li>
-                <li>Wave 100 is the Shadow King. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
+                <li>Wave 100 is the Shadow King. Everything else leaves the screen. The bar shows how much health it has left. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
                 <li>The score stops at 300,000.</li>
                 <li>Each wave asks you to clear a set number of shadows. That number grows as the waves get higher.</li>
             </ul>
@@ -3585,8 +3585,9 @@ function updateWaves(dt) {
     game.bossTimer -= dt;
     game.bottleTimer -= dt;
 
+    if (enemies.some(function(e) { return e.isShadowKing; })) clearFieldForKing();
     // Trap bottles: one spawns every 25-35s, max one on field
-    if (game.bottleTimer <= 0 && game.bottles.length === 0) {
+    if (!enemies.some(function(e) { return e.isShadowKing; }) && game.bottleTimer <= 0 && game.bottles.length === 0) {
         spawnBottle();
         game.bottleTimer = 25 + Math.random() * 10;
     }
@@ -3667,8 +3668,10 @@ function updateWaves(dt) {
     const rushBoost = gameMode === 'rush' ? 4 : 1;
     const effRate = gameMode === 'kids' ? 5 : game.shadowRate;   // Kids: fixed 5 per 10s
     const spawnInterval = 10 / (effRate * diff().rateMult * rushBoost);
+    var kingAlone = enemies.some(function(e) { return e.isShadowKing; });
     while (game.shadowSpawnAccum >= spawnInterval) {
         game.shadowSpawnAccum -= spawnInterval;
+        if (kingAlone) continue;
         var phoneCap = SHADOW_SCALE < 1 && enemies.filter(function(en) { return !en.isBoss; }).length >= 14;
         if (!phoneCap) spawnEnemy(false);
     }
@@ -5514,9 +5517,19 @@ function negotiatorWins() {
 // ═══════════════════════════════════════════════════════════════
 // SHADOW KING — final boss at wave 100 (3 phases, HP bar)
 // ═══════════════════════════════════════════════════════════════
+function clearFieldForKing() {
+    enemies = enemies.filter(function(e) { return e.isShadowKing; });
+    game.bottles = [];
+    game.coinEntities = [];
+    game.paradeAlive = 0;
+}
 function spawnShadowKing() {
+    enemies = enemies.filter(function(e) { return e.isShadowKing; });
+    game.bottles = [];
+    game.coinEntities = [];
+    game.paradeAlive = 0;
     enemies.push({
-        x: W / 2, y: -80, vx: 0, vy: 0,
+        x: W / 2, y: H * 0.32, vx: 0, vy: 0,
         size: 78 * SHADOW_SCALE, hp: 30, maxHp: 30,
         color: -1, isBoss: true, isShadowKing: true,
         hitR: 0, hitG: 0, hitB: 0,
@@ -5545,14 +5558,9 @@ function updateShadowKing(e, dt) {
     const spd = e.speed * (0.55 + ph * 0.25);
     if (dist > 150) { e.vx = (dx / dist) * spd; e.vy = (dy / dist) * spd; }
     else { e.vx *= 0.95; e.vy *= 0.95; }
-    // Phase 2+: summons minions
     e.summonTimer -= dt;
-    if (ph >= 2 && e.summonTimer <= 0) {
-        e.summonTimer = ph === 3 ? 2.4 : 4;
-        for (let i = 0; i < (ph === 3 ? 3 : 2); i++) spawnEnemy(false);
-        addFloatingText(e.x, e.y - e.size, 'SUMMON!', '#ff7bff');
-    }
 }
+
 function drawShadowKing(e) {
     const s = e.size;
     stampGlow(0, 0, '#b890ff', s * 3 + Math.sin(e.wobble * 2) * 12, 0.25);
@@ -5624,22 +5632,24 @@ function drawNegotiator(e) {
 function drawKingHPBar() {
     const king = enemies.find(e => e.isShadowKing);
     if (!king) return;
-    const bw = Math.min(420, W * 0.7), bh = 14;
-    const bx = (W - bw) / 2, by = 92;
-    ctx.save();
-    ctx.fillStyle = 'rgba(10,4,20,0.8)';
-    ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
-    ctx.fillStyle = 'rgba(60,20,80,0.9)';
-    ctx.fillRect(bx, by, bw, bh);
+    const bw = Math.min(480, W * 0.82), bh = 22;
+    const bx = (W - bw) / 2, by = 108;
+    const left = Math.max(0, Math.ceil(king.hp));
     const pct = Math.max(0, king.hp / king.maxHp);
-    const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
-    grad.addColorStop(0, '#7a2aff'); grad.addColorStop(1, kingPhase(king) === 3 ? '#ff1845' : '#c8a0ff');
-    ctx.fillStyle = grad;
-    ctx.fillRect(bx, by, bw * pct, bh);
-    ctx.fillStyle = '#fff';
-    ctx.font = 'bold 11px sans-serif';
+    ctx.save();
     ctx.textAlign = 'center';
-    ctx.fillText('👑 SHADOW KING — ' + king.hp + '/' + king.maxHp + '  (Phase ' + kingPhase(king) + ')', W / 2, by + 11);
+    ctx.font = '700 18px sans-serif';
+    ctx.fillStyle = '#fff';
+    ctx.fillText('SHADOW KING  ' + left + ' / ' + king.maxHp, W / 2, by - 12);
+    ctx.fillStyle = 'rgba(8,4,18,0.9)';
+    ctx.fillRect(bx - 3, by - 3, bw + 6, bh + 6);
+    ctx.fillStyle = 'rgba(40,12,60,0.95)';
+    ctx.fillRect(bx, by, bw, bh);
+    const grad = ctx.createLinearGradient(bx, 0, bx + bw, 0);
+    grad.addColorStop(0, '#7a2aff');
+    grad.addColorStop(1, kingPhase(king) === 3 ? '#ff1845' : '#d2b0ff');
+    ctx.fillStyle = grad;
+    ctx.fillRect(bx, by, Math.max(0, bw * pct), bh);
     ctx.restore();
 }
 
