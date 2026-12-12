@@ -4416,7 +4416,7 @@ function startGame() {
     game.resumedFromCp = false;
     if (heartQuestionActive) { heartQuestionActive = false; document.getElementById('heart-question').classList.remove('active'); }
     game.score = 0; game.wave = 1; game.kills = 0; game.lives = diff().lives;
-    if (location.search.indexOf('kingtest=1') >= 0) game.wave = 98;
+    if (location.search.indexOf('kingtest=1') >= 0) game.wave = 100;
     game.heartsShown = game.lives;
     game.combo = 0; game.maxCombo = 0; game.comboTimer = 0;
     game.waveEnemyCount = 6; game.enemiesKilledThisWave = 0;
@@ -4467,6 +4467,7 @@ function startGame() {
     }
     mouse.prevX = mouse.x; mouse.prevY = mouse.y;
     beam.y = H * 0.35; beam.dir = 1;
+    if (location.search.indexOf('kingtest=1') >= 0) spawnShadowKing();
 
     // Hide ALL screens (title + gameover + shop)
     document.getElementById('title-screen').classList.remove('active');
