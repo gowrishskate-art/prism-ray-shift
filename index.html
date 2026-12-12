@@ -907,7 +907,7 @@ button {
             <p>Move the crystal. Hold it on the white line so beams shoot out. Match each beam to a shadow of the same color.</p>
             <ul>
                 <li>There are 100 waves. A boss comes in every wave.</li>
-                <li>Wave 100 is the Shadow King. Everything else leaves the screen. The bar shows how much health it has left. If it touches the crystal even once, you lose. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
+                <li>Wave 100 is the Shadow King. Everything else leaves the screen. It has 500 health. The bar shows how much is left. If it touches the crystal even once, you lose. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
                 <li>The score stops at 300,000.</li>
                 <li>Each wave asks you to clear a set number of shadows. That number grows as the waves get higher.</li>
             </ul>
@@ -5368,7 +5368,7 @@ function showDoubleOrNothing() {
         spawnShadowKing();
         // rematch is HARDER: king gets +50% hp per wager step
         const king = enemies.find(e => e.isShadowKing);
-        if (king) { king.hp = 30 + wagerStreak * 15; king.maxHp = king.hp; }
+        if (king) { king.hp = 500 + wagerStreak * 250; king.maxHp = king.hp; }
         showWaveBanner('🎲 WAGER REMATCH!', 'Win: +' + (50 + wagerStreak * 25) + ' coins. Lose: prize forfeited!');
         document.getElementById('hud').classList.add('active');
         document.getElementById('pause-btn').classList.add('active');
@@ -5536,7 +5536,7 @@ function spawnShadowKing() {
     game.paradeAlive = 0;
     enemies.push({
         x: W / 2, y: H * 0.32, vx: 0, vy: 0,
-        size: 78 * SHADOW_SCALE, hp: 30, maxHp: 30,
+        size: 78 * SHADOW_SCALE, hp: 500, maxHp: 500,
         color: -1, isBoss: true, isShadowKing: true,
         hitR: 0, hitG: 0, hitB: 0,
         rotation: 0, wobble: Math.random() * Math.PI * 2,
@@ -5549,7 +5549,7 @@ function spawnShadowKing() {
     game.shake = 18;
     sfxBoss();
 }
-function kingPhase(e) { return e.hp > 20 ? 1 : (e.hp > 10 ? 2 : 3); }
+function kingPhase(e) { return e.hp > e.maxHp * 0.66 ? 1 : (e.hp > e.maxHp * 0.33 ? 2 : 3); }
 function updateShadowKing(e, dt) {
     const ph = kingPhase(e);
     if (ph !== e.phase) {
