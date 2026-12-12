@@ -5558,11 +5558,10 @@ function updateShadowKing(e, dt) {
         game.shake = 14;
         createConfetti(W / 2, H / 3, 20);
     }
-    // Slow drift toward crystal, faster each phase
     const dx = crystal.x - e.x, dy = crystal.y - e.y;
     const dist = Math.hypot(dx, dy);
-    const spd = e.speed * (0.55 + ph * 0.25);
-    if (dist > 150) { e.vx = (dx / dist) * spd; e.vy = (dy / dist) * spd; }
+    const spd = e.speed * (1.7 + ph * 0.55);
+    if (dist > e.size * 0.45) { e.vx = (dx / dist) * spd; e.vy = (dy / dist) * spd; }
     else { e.vx *= 0.95; e.vy *= 0.95; }
     e.summonTimer -= dt;
 }
