@@ -907,7 +907,7 @@ button {
             <p>Move the crystal. Hold it on the white line so beams shoot out. Match each beam to a shadow of the same color.</p>
             <ul>
                 <li>There are 100 waves. A boss comes in every wave.</li>
-                <li>Wave 100 is the Shadow King. Everything else leaves the screen. The bar shows how much health it has left. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
+                <li>Wave 100 is the Shadow King. Everything else leaves the screen. The bar shows how much health it has left. If it touches the crystal even once, you lose. Beat it and you win, plus 500 coins. Nightmare mode unlocks.</li>
                 <li>The score stops at 300,000.</li>
                 <li>Each wave asks you to clear a set number of shadows. That number grows as the waves get higher.</li>
             </ul>
@@ -2671,6 +2671,11 @@ function updateEnemies(dt) {
         const hit1 = cd < hitReach;
         const hit2 = cd2 < (SHADOW_SCALE < 1 ? (e.size + crystal2.size * 0.55) : (e.size * 0.7 + crystal2.size * 0.5));
         if (hit1 || hit2) {
+            if (e.isShadowKing) {
+                game.lives = 1;
+                damagePlayer(hit2 && !hit1 ? crystal2.x : crystal.x, hit2 && !hit1 ? crystal2.y : crystal.y);
+                continue;
+            }
             if (!e.isBoss && !e.parade) {
                 damagePlayer(hit2 && !hit1 ? crystal2.x : crystal.x, hit2 && !hit1 ? crystal2.y : crystal.y);
                 createExplosion(e.x, e.y, e.color >= 0 ? RAY_COLORS[e.color].hex : '#aa44ff', 15);
