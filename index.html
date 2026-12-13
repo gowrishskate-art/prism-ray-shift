@@ -2317,7 +2317,7 @@ function drawCrystal() {
 // WHITE LASER BEAM
 // ═══════════════════════════════════════════════════════════════
 function updateBeam(dt) {
-    beam.speed = (beam.baseSpeed + game.wave * 4) / 200;
+    beam.speed = beam.baseSpeed + game.wave * 4;
     beam.y += beam.dir * beam.speed * dt;
     const margin = 80;
     if (beam.y > H - margin) { beam.y = H - margin; beam.dir = -1; }
