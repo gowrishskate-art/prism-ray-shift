@@ -1187,6 +1187,12 @@ button {
             <div class="shop-desc">2 lives, fast shadows.</div></div>
             <button class="shop-buy" id="buy-diff-hard">Select</button>
         </div>
+        <div class="shop-card" id="card-rising">
+            <div class="shop-icon" style="background:rgba(255,255,255,0.16);color:#fff">〰️</div>
+            <div class="shop-info"><div class="shop-name">Rising Beam</div>
+            <div class="shop-desc">500 coins. White beam gets 2% faster each wave.</div></div>
+            <button class="shop-buy" id="buy-diff-rising">Select</button>
+        </div>
         
         <div class="shop-card mode-shop-card" data-mode="classic">
             <div class="shop-icon" style="background:rgba(140,120,255,0.2);color:#c8b8ff">🎮</div>
@@ -2316,8 +2322,16 @@ function drawCrystal() {
 // ═══════════════════════════════════════════════════════════════
 // WHITE LASER BEAM
 // ═══════════════════════════════════════════════════════════════
+function whiteBeamSpeed() {
+    var steady = (beam.baseSpeed + 4) * 2.4;
+    if (difficulty === 'rising') {
+        var w = Math.max(1, game.wave || 1);
+        return steady * Math.pow(1.02, w - 1);
+    }
+    return steady;
+}
 function updateBeam(dt) {
-    beam.speed = (beam.baseSpeed + game.wave * 4) * 2.4;
+    beam.speed = whiteBeamSpeed();
     beam.y += beam.dir * beam.speed * dt;
     const margin = 80;
     if (beam.y > H - margin) { beam.y = H - margin; beam.dir = -1; }
@@ -4601,6 +4615,7 @@ const DIFFICULTIES = {
     easy:   { name: 'Easy',   lives: 5, speedMult: 0.75, rateMult: 0.7 },
     normal: { name: 'Normal', lives: 3, speedMult: 1.0,  rateMult: 1.0 },
     hard:   { name: 'Hard',   lives: 2, speedMult: 1.3,  rateMult: 1.4 },
+    rising: { name: 'Rising Beam', lives: 3, speedMult: 1.0, rateMult: 1.0 },
 };
 let difficulty = localStorage.getItem('ss_difficulty') || 'normal';
 // Only ONE shop choice shows Selected at a time — a game mode OR a difficulty, never both.
@@ -5939,7 +5954,7 @@ function renderShop() {
 
 
     // Difficulty cards
-    var diffs = ['easy', 'normal', 'hard'];
+    var diffs = ['easy', 'normal', 'hard', 'rising'];
     for (var di = 0; di < diffs.length; di++) {
         var dkey = diffs[di];
         var dcard = document.getElementById('card-' + (dkey === 'normal' ? 'normal' : dkey));
@@ -5948,6 +5963,20 @@ function renderShop() {
         // Selected only while a difficulty is the current shop pick.
         // Picking a game mode clears every difficulty back to Select.
         const diffOn = shopPick === 'diff' && difficulty === dkey;
+        if (dkey === 'rising' && localStorage.getItem('ss_beamRampOwned') !== '1') {
+            dcard.classList.remove('active-rate');
+            dbtn.textContent = 'Select';
+            if ((game.coins || 0) < 500) {
+                dcard.classList.add('locked');
+                dbtn.classList.add('disabled');
+                dbtn.classList.remove('affordable');
+            } else {
+                dcard.classList.remove('locked');
+                dbtn.classList.add('affordable');
+                dbtn.classList.remove('disabled');
+            }
+            continue;
+        }
         if (diffOn) {
             dcard.classList.add('active-rate'); dcard.classList.remove('locked');
             dbtn.textContent = 'Selected'; dbtn.classList.add('disabled'); dbtn.classList.remove('affordable');
@@ -6544,6 +6573,15 @@ function init() {
     addTouchClick('buy-diff-easy', function() { setDifficulty('easy'); });
     addTouchClick('buy-diff-normal', function() { setDifficulty('normal'); });
     addTouchClick('buy-diff-hard', function() { setDifficulty('hard'); });
+    addTouchClick('buy-diff-rising', function() {
+        if (localStorage.getItem('ss_beamRampOwned') !== '1') {
+            if ((game.coins || 0) < 500) return;
+            game.coins -= 500;
+            localStorage.setItem('ss_coins', String(game.coins));
+            localStorage.setItem('ss_beamRampOwned', '1');
+        }
+        setDifficulty('rising');
+    });
     addTouchClick('buy-shape-triangle', function() { buyCosmetic('triangle'); });
     addTouchClick('buy-shape-heart', function() { buyCosmetic('heart'); });
     addTouchClick('buy-shape-lightning', function() { buyCosmetic('lightning'); });
