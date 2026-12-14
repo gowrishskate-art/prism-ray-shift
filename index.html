@@ -1114,7 +1114,7 @@ button {
             <div class="shop-icon" style="background:rgba(255,255,255,0.16);color:#fff">〰️</div>
             <div class="shop-info"><div class="shop-name">Rising Beam</div>
             <div class="shop-desc">White beam gets 2% faster each wave.</div></div>
-            <button class="shop-buy" id="buy-diff-rising">Select</button>
+            <button class="shop-buy" id="buy-diff-rising">500 coins</button>
         </div>
         <div class="shop-card" id="card-shape-triangle">
             <div class="shop-icon" style="background:rgba(0,255,170,0.2);color:#00ffaa">▲</div>
@@ -5964,7 +5964,7 @@ function renderShop() {
         const diffOn = shopPick === 'diff' && difficulty === dkey;
         if (dkey === 'rising' && localStorage.getItem('ss_beamRampOwned') !== '1') {
             dcard.classList.remove('active-rate');
-            dbtn.textContent = 'Select';
+            dbtn.textContent = '500 coins';
             if ((game.coins || 0) < 500) {
                 dcard.classList.add('locked');
                 dbtn.classList.add('disabled');
