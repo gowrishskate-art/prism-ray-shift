@@ -6451,6 +6451,11 @@ function resize() {
 }
 
 function init() {
+    if (location.search.indexOf('reset=1') >= 0) {
+        try { localStorage.clear(); } catch (e) {}
+        location.replace(location.pathname);
+        return;
+    }
     canvas = document.getElementById('game');
     ctx = canvas.getContext('2d');
     resize();
